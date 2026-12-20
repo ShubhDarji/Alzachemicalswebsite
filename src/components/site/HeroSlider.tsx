@@ -11,7 +11,8 @@ export type HeroSlide = { image: string; heading: string; text: string };
 
 /**
  * The whole home hero as a carousel: each slide is a full-width photo with its own heading and text.
- * Autoplays every 6 s, pauses on hover or keyboard focus, swipeable, honours reduced motion.
+ * Autoplays every 6 s, pauses on hover, keyboard focus or while dragging. Swipe on touch, drag with
+ * the mouse, or use the arrows, dots and arrow keys. Honours reduced motion.
  * Kept as a crossfade (not the embla Carousel) so slides stack in one grid cell, only the first
  * slide carries the page h1, and inactive slides are inert.
  */
@@ -19,7 +20,11 @@ export function HeroSlider({ slides, eyebrow, cta, phone }: { slides: HeroSlide[
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
-  const startX = useRef<number | null>(null);
+  // Swipe / drag: works with touch, pen and mouse. The slide follows the pointer, then changes or snaps back.
+  const drag = useRef<{ x: number; y: number; t: number; id: number; horizontal: boolean | null } | null>(null);
+  const moved = useRef(false);
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const n = slides.length;
   const wrap = useCallback((x: number) => ((x % n) + n) % n, [n]);
   const step = useCallback((d: number) => setI((x) => wrap(x + d)), [wrap]);
@@ -33,15 +38,60 @@ export function HeroSlider({ slides, eyebrow, cta, phone }: { slides: HeroSlide[
     return () => mq.removeEventListener('change', on);
   }, []);
 
+  function onDown(e: React.PointerEvent<HTMLElement>) {
+    if (n < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    // Let the dots and arrows work as plain buttons.
+    if ((e.target as HTMLElement).closest('[data-carousel-control]')) return;
+    drag.current = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, horizontal: null };
+    moved.current = false;
+  }
+
+  function onMove(e: React.PointerEvent<HTMLElement>) {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const x = e.clientX - d.x, y = e.clientY - d.y;
+    if (d.horizontal === null) {
+      if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
+      d.horizontal = Math.abs(x) > Math.abs(y);
+      if (!d.horizontal) { drag.current = null; return; } // vertical: let the page scroll
+      // Keep getting moves outside the hero. Can fail if the pointer already ended; dragging still works.
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer gone */ }
+      setDragging(true);
+    }
+    moved.current = true;
+    setDx(x);
+  }
+
+  function onUp(e: React.PointerEvent<HTMLElement>) {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.id !== e.pointerId || !d.horizontal) return;
+    const x = e.clientX - d.x;
+    const fast = Math.abs(x) / Math.max(1, performance.now() - d.t) > 0.5; // a quick flick counts
+    if (Math.abs(x) > 60 || (fast && Math.abs(x) > 20)) step(x < 0 ? 1 : -1);
+    setDx(0);
+    setDragging(false);
+  }
+
+  function onCancel() {
+    drag.current = null;
+    setDx(0);
+    setDragging(false);
+  }
+
   useEffect(() => {
-    if (n < 2 || paused || reduced) return;
+    if (n < 2 || paused || dragging || reduced) return;
     const t = setInterval(() => setI((x) => (x + 1) % n), 6000);
     return () => clearInterval(t);
-  }, [n, paused, reduced]);
+  }, [n, paused, dragging, reduced]);
 
   return (
     <section
-      className="relative grid touch-pan-y overflow-hidden bg-[linear-gradient(135deg,var(--brand-dark)_0%,var(--brand)_100%)] text-white"
+      className={cn(
+        'relative grid touch-pan-y overflow-hidden bg-[linear-gradient(135deg,var(--brand-dark)_0%,var(--brand)_100%)] text-white',
+        n > 1 && 'cursor-grab select-none',
+        dragging && 'cursor-grabbing [&_a]:pointer-events-none [&_button]:pointer-events-none',
+      )}
       aria-roledescription="carousel"
       aria-label="Highlights"
       onMouseEnter={() => setPaused(true)}
@@ -49,13 +99,14 @@ export function HeroSlider({ slides, eyebrow, cta, phone }: { slides: HeroSlide[
       onFocusCapture={(e) => { if ((e.target as HTMLElement).matches(':focus-visible')) setPaused(true); }}
       onBlurCapture={() => setPaused(false)}
       onKeyDown={(e) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); }}
-      onPointerDown={(e) => { if (e.pointerType !== 'mouse') startX.current = e.clientX; }}
-      onPointerUp={(e) => {
-        if (startX.current === null) return;
-        const dx = e.clientX - startX.current;
-        startX.current = null;
-        if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
-      }}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onCancel}
+      onLostPointerCapture={onCancel}
+      // A drag must not also click the button it started on.
+      onClickCapture={(e) => { if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; } }}
+      onDragStart={(e) => e.preventDefault()}
     >
       {slides.map((s, k) => {
         const active = k === i;
@@ -93,7 +144,10 @@ export function HeroSlider({ slides, eyebrow, cta, phone }: { slides: HeroSlide[
                 draggable={false}
               />
             )}
-            <div className={cn(container, 'relative z-[1] pt-14 pb-24 min-[900px]:pt-24 min-[900px]:pb-[120px]')}>
+            <div
+              className={cn(container, 'relative z-[1] pt-14 pb-24 min-[900px]:pt-24 min-[900px]:pb-[120px]', !dragging && 'transition-transform duration-300 ease-out')}
+              style={active && dx ? { transform: `translateX(${dx * 0.5}px)`, opacity: 1 - Math.min(0.4, Math.abs(dx) / 600) } : undefined}
+            >
               <div className="max-w-[640px]">
                 {eyebrow && <p className={eyebrowLight}>{eyebrow}</p>}
                 <Heading className="mb-[0.45em] max-w-[18ch] font-display text-[clamp(2.125rem,1.5rem+2.8vw,3.5rem)] leading-[1.12] font-semibold text-white">
@@ -120,7 +174,7 @@ export function HeroSlider({ slides, eyebrow, cta, phone }: { slides: HeroSlide[
         );
       })}
       {n > 1 && (
-        <div className={cn(container, 'absolute inset-x-0 bottom-5 z-[2] flex items-center justify-center gap-4 sm:justify-between min-[900px]:bottom-10')}>
+        <div data-carousel-control className={cn(container, 'absolute inset-x-0 bottom-5 z-[2] flex items-center justify-center gap-4 sm:justify-between min-[900px]:bottom-10')}>
           <div className="flex gap-2">
             {slides.map((_, k) => (
               <button
