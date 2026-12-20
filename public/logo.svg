@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" role="img" aria-label="Alza Chemicals">
+  <g stroke-linecap="round">
+    <line x1="10" y1="44" x2="62" y2="44" stroke="#d62828" stroke-width="5"/>
+    <line x1="10" y1="56" x2="62" y2="56" stroke="#2b2d7c" stroke-width="5"/>
+    <line x1="138" y1="44" x2="190" y2="44" stroke="#d62828" stroke-width="5"/>
+    <line x1="138" y1="56" x2="190" y2="56" stroke="#2b2d7c" stroke-width="5"/>
+  </g>
+  <polygon points="100,8 138,28 138,72 100,92 62,72 62,28" fill="#fff" stroke="#2b2d7c" stroke-width="5"/>
+  <text x="100" y="62" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#d62828">AC</text>
+  <text x="168" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="700">®</text>
+  <text x="100" y="114" text-anchor="middle" font-family="Georgia, serif" font-size="19" font-style="italic">Alza Chemicals</text>
+</svg>
