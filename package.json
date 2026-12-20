@@ -4,19 +4,53 @@
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
     "build": "next build",
-    "start": "next start --hostname 0.0.0.0 --port 3000"
+    "start": "next start --hostname 0.0.0.0 --port 3000",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "seed:photos": "node --env-file-if-exists=.env scripts/seed-photos.mjs"
   },
   "dependencies": {
-    "next": "latest",
+    "@fontsource/lato": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@hookform/resolvers": "^7.0.24",
+    "@puckeditor/core": "^0.24.3",
+    "bcryptjs": "^3.0.3",
+    "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.11.0",
+    "clsx": "^2.1.1",
+    "cn": "^0.5.2",
+    "drizzle-orm": "^0.45.4",
+    "embla-carousel-react": "^8.6.0",
+    "lucide-react": "^1.94.0",
+    "next": "16.5.3",
+    "next-themes": "^0.4.6",
+    "nodemailer": "^10.6.3",
+    "postgres": "^4.2.0",
+    "qrcode": "^1.5.4",
+    "radix-ui": "^1.9.1",
     "react": "latest",
-    "react-dom": "latest"
+    "react-dom": "latest",
+    "react-hook-form": "^7.94.0",
+    "server-only": "^0.0.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "latest",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "eslint": "latest",
-    "eslint-config-next": "latest",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "latest"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
