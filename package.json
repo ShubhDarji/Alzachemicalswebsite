@@ -7,7 +7,8 @@
     "start": "next start --hostname 0.0.0.0 --port 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "seed:photos": "node --env-file-if-exists=.env scripts/seed-photos.mjs"
+    "seed:photos": "node --env-file-if-exists=.env scripts/seed-photos.mjs",
+    "reset:admin": "node --env-file-if-exists=.env scripts/reset-admin.mjs"
   },
   "dependencies": {
     "@fontsource/lato": "^5.3.1",
